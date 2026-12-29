@@ -5,7 +5,7 @@ export default function StructuredData() {
     "name": "IconiqEng",
     "description": "Full-stack web development studio specializing in React, Node.js, Python, and AWS",
     "url": "https://iconiqeng.com",
-    "logo": "https://iconiqeng.com/logo.png",
+    "logo": "https://iconiqeng.com/IconiqEng.png",
     "sameAs": [
       "https://github.com/iconiqeng-hash",
       "https://www.linkedin.com/in/iconic-engineers-54bbb6396",

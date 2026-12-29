@@ -1,317 +1,190 @@
-'use client';
+"use client";
 
-import { motion, AnimatePresence } from 'framer-motion';
-import { useInView } from 'framer-motion';
-import Image from 'next/image';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import Image from "next/image";
+import { motion, type MotionStyle, useMotionTemplate, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { otherProjects, showcaseProjects, type Project } from "../lib/content";
+import { gsap, MOTION_OK } from "../lib/gsap";
+import Edge from "./Edge";
+import Letters, { Split } from "./Letters";
+import ProjectDialog from "./ProjectDialog";
 
-interface Project {
-  title: string;
-  description: string;
-  longDescription: string;
-  category: string;
-  tags: string[];
-  gradient: string;
-  features: string[];
-  liveUrl?: string;
-  previewImage?: string;
-}
-
-const projects: Project[] = [
-  {
-    title: 'All Fit Gym',
-    description: 'A modern fitness website built to showcase the gym and convert visitors into members.',
-    longDescription: 'Successfully delivered a polished website for All Fit Gym, featuring the gym’s facilities, expert trainers, membership plans, reviews, and free-trial booking experience.',
-    category: 'Fitness & Wellness',
-    tags: ['Responsive Design', 'Memberships', 'Trainer Profiles', 'Free Trial Booking'],
-    gradient: 'from-violet-500 to-fuchsia-500',
-    features: ['Membership plans', 'Trainer profiles', 'Facilities showcase', 'Free-trial booking', 'Customer reviews'],
-    liveUrl: 'https://allfit.pro',
-    previewImage: '/Allfit.png',
-  },
-  {
-    title: 'Madonna Unisex Hair Salon',
-    description: 'A renovated digital experience for a unisex hair salon with a polished, modern online presence.',
-    longDescription: 'Renovated and delivered the Madonna Unisex Hair Salon website, refreshing its digital presence with a modern, responsive experience for showcasing salon services and connecting with customers.',
-    category: 'Salon & Beauty',
-    tags: ['Responsive Design', 'Service Showcase', 'Brand Refresh', 'Customer Experience'],
-    gradient: 'from-rose-500 to-orange-400',
-    features: ['Modern salon branding', 'Service showcase', 'Responsive layout', 'Clear contact experience', 'Updated visual design'],
-    liveUrl: 'https://madonna-renovated-demo.vercel.app/',
-    previewImage: '/Maddona renovated.png',
-  },
-  {
-    title: 'UNI-Ed',
-    description: 'A centralized school management system for streamlined academic and administrative operations.',
-    longDescription: 'Built and deployed UNI-Ed as a school management platform that brings essential academic, student, and administrative workflows together in one accessible system.',
-    category: 'School Management System',
-    tags: ['Student Management', 'Academic Administration', 'School Operations', 'Responsive Design'],
-    gradient: 'from-indigo-500 to-blue-500',
-    features: ['Student management', 'Academic administration', 'School operations dashboard', 'Centralized information access', 'Responsive interface'],
-    liveUrl: 'https://uni-ed-frontend.vercel.app/',
-    previewImage: '/UNIED.png',
-  },
-  {
-    title: 'EstateFlow CRM',
-    description: 'A full-featured real estate CRM with AI-powered voice receptionist for automated lead capture and client management.',
-    longDescription: 'Built and deployed EstateFlow CRM — an end-to-end real estate customer relationship management platform integrated with an AI voice receptionist that handles incoming calls, qualifies leads, books appointments, and keeps agents informed via WhatsApp and email notifications.',
-    category: 'Real Estate CRM',
-    tags: ['CRM', 'AI Voice Receptionist', 'Lead Qualification', 'Call Automation'],
-    gradient: 'from-amber-500 to-orange-500',
-    features: [
-      'Full real estate CRM',
-      'AI voice receptionist setup',
-      'Automatic incoming call handling',
-      'Human-like AI conversation',
-      'Customer information collection',
-      'Lead qualification',
-      'Appointment booking',
-      'Call recording',
-      'Call transcript generation',
-      'AI call summary',
-      'WhatsApp & email notifications',
-      'Workflow testing & deployment',
-      'Training & handover',
-    ],
-    liveUrl: 'https://real-estate-crm-six-rho.vercel.app/',
-    previewImage: '/EstateFlow CRM.png',
-  },
-  {
-    title: 'E-Commerce Platform',
-    description: 'Scalable marketplace with real-time inventory and secure payments.',
-    longDescription: 'Built a comprehensive e-commerce solution handling 10K+ daily transactions with real-time inventory management, payment processing, and advanced analytics dashboard.',
-    category: 'Full-Stack Web App',
-    tags: ['React', 'Node.js', 'Stripe', 'PostgreSQL'],
-    gradient: 'from-blue-500 to-cyan-500',
-    features: ['Real-time inventory', 'Secure payment gateway', 'Admin dashboard', 'Email notifications'],
-    liveUrl: 'https://ecommerce-store-silk-ten.vercel.app/',
-    previewImage: '/Ecommerce platform.png',
-  },
-  {
-    title: 'FinTech Dashboard',
-    description: 'Real-time financial analytics and portfolio management system.',
-    longDescription: 'Developed a sophisticated financial dashboard with real-time data visualization, portfolio tracking, and automated reporting for institutional investors.',
-    category: 'Data Visualization',
-    tags: ['React', 'D3.js', 'Python', 'WebSocket'],
-    gradient: 'from-emerald-500 to-teal-500',
-    features: ['Real-time updates', 'Interactive charts', 'Portfolio tracking', 'Automated reports'],
-  },
-  {
-    title: 'Healthcare Portal',
-    description: 'HIPAA-compliant patient management and telemedicine platform.',
-    longDescription: 'Created a secure healthcare platform with video consultations, patient records management, and appointment scheduling for a network of medical professionals.',
-    category: 'Enterprise Solution',
-    tags: ['Next.js', 'WebRTC', 'AWS', 'MongoDB'],
-    gradient: 'from-purple-500 to-pink-500',
-    features: ['Video consultations', 'Secure records', 'Appointment system', 'HIPAA compliant'],
-  },
+/** Every project hangs in a frame of its own. [desktop, phone] */
+const frames: [string, string][] = [
+  ["2rem 9rem 2rem 2rem", "1.4rem 4rem 1.4rem 1.4rem"],
+  ["9rem 2rem 2rem 2rem", "4rem 1.4rem 1.4rem 1.4rem"],
+  ["2rem 2rem 9rem 2rem", "1.4rem 1.4rem 4rem 1.4rem"],
+  ["5rem 2rem 5rem 2rem", "2.6rem 1.2rem 2.6rem 1.2rem"],
+  ["2rem 2rem 2rem 9rem", "1.4rem 1.4rem 1.4rem 4rem"],
 ];
 
-export default function Projects() {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: '-100px' });
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+/** Large preview that tilts towards the cursor and catches the light. */
+function Preview({ project, frame, onOpen }: { project: Project; frame: [string, string]; onOpen: () => void }) {
+  const px = useMotionValue(0.5);
+  const py = useMotionValue(0.5);
+  const spring = { stiffness: 160, damping: 20 };
+  const rotateX = useSpring(useTransform(py, [0, 1], [5, -5]), spring);
+  const rotateY = useSpring(useTransform(px, [0, 1], [-7, 7]), spring);
+  const lightX = useTransform(px, (v) => v * 100);
+  const lightY = useTransform(py, (v) => v * 100);
+  const sheen = useMotionTemplate`radial-gradient(38% 55% at ${lightX}% ${lightY}%, rgb(255 255 255 / 0.2), transparent 70%)`;
+
+  const move = (e: PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const box = e.currentTarget.getBoundingClientRect();
+    px.set((e.clientX - box.left) / box.width);
+    py.set((e.clientY - box.top) / box.height);
+  };
+  const reset = () => {
+    px.set(0.5);
+    py.set(0.5);
+  };
 
   return (
-    <section id="projects" className="w-full relative overflow-hidden" style={{ paddingTop: 'clamp(3rem, 6vw, 6rem)', paddingBottom: 'clamp(3rem, 6vw, 6rem)' }}>
-      <div ref={ref} className="relative z-10 w-full" style={{ padding: '0 clamp(2rem, 5vw, 6rem)' }}>
-        <div className="text-center" style={{ marginBottom: 'clamp(2.5rem, 4vw, 4rem)', marginTop: 0 }}>
-          <h2 className="text-3xl  sm:text-4xl md:text-5xl lg:text-6xl font-bold" style={{ marginBottom: 'clamp(2.5rem, 3vw, 3.5rem)' }}>
-            Our <span className="gradient-text">Portfolio</span>
-          </h2>
-          <p className="text-lg sm:text-xl text-gray-medium max-w-2xl mx-auto leading-relaxed" style={{ maxWidth: '700px', margin: '0 auto', textAlign: 'center' }}>
-            Showcasing our expertise across various industries and technologies.
-          </p>
-        </div>
+    <motion.button
+      type="button"
+      className="work-preview group"
+      style={{ rotateX, rotateY, transformPerspective: 1100, "--shape": frame[0], "--shape-small": frame[1] } as MotionStyle}
+      onPointerMove={move}
+      onPointerLeave={reset}
+      onClick={onOpen}
+      aria-label={`${project.title}: view project details`}
+    >
+      <Image
+        src={project.previewImage!}
+        alt=""
+        fill
+        sizes="(min-width: 1024px) 64vw, 100vw"
+        className="object-cover object-top transition-transform duration-1000 ease-out-expo group-hover:scale-[1.04]"
+      />
+      <motion.span
+        aria-hidden="true"
+        className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        style={{ background: sheen }}
+      />
+    </motion.button>
+  );
+}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3" style={{ gap: 'clamp(2rem, 3vw, 3rem)' }}>
-          {projects.map((project, index) => (
-            <div
-              key={index}
-              className="modern-card overflow-hidden cursor-pointer group"
-              onClick={() => setSelectedProject(project)}
-            >
-              {/* Gradient Header */}
-              <div className={`h-48 bg-linear-to-br ${project.gradient} relative overflow-hidden`}>
-                {project.previewImage && (
-                  <Image
-                    src={project.previewImage}
-                    alt={`${project.title} website preview`}
-                    fill
-                    sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-                    className="object-cover"
-                  />
-                )}
-                <motion.div
-                  className={`absolute inset-0 transition-all ${project.previewImage ? 'bg-black/25 group-hover:bg-black/10' : 'bg-black/40 group-hover:bg-black/20'}`}
-                  whileHover={{ scale: 1.1 }}
-                >
-                  {!project.previewImage && (
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <motion.div
-                        className="text-6xl opacity-30"
-                        whileHover={{ scale: 1.2, opacity: 0.5 }}
-                      >
-                        💼
-                      </motion.div>
-                    </div>
-                  )}
-                </motion.div>
+export default function Projects() {
+  const section = useRef<HTMLElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState<Project | null>(null);
+
+  useEffect(() => {
+    const mm = gsap.matchMedia(section);
+    mm.add(`(min-width: 1024px) and ${MOTION_OK}`, () => {
+      const row = track.current;
+      if (!row) return;
+      const panels = gsap.utils.toArray<HTMLElement>(".work-frame", row);
+      const travel = () => row.scrollWidth - window.innerWidth;
+
+      // Panels turn to face the visitor as they reach the middle, like a gallery wall.
+      const face = () => {
+        const centre = window.innerWidth / 2;
+        for (const panel of panels) {
+          const box = panel.parentElement!.getBoundingClientRect();
+          const offset = gsap.utils.clamp(-1, 1, (box.left + box.width / 2 - centre) / window.innerWidth);
+          panel.style.transform = `perspective(1400px) translateZ(${Math.abs(offset) * -260}px) rotateY(${offset * -34}deg)`;
+        }
+      };
+
+      gsap.to(row, {
+        x: () => -travel(),
+        ease: "none",
+        onUpdate: face,
+        scrollTrigger: {
+          trigger: section.current,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.5,
+          invalidateOnRefresh: true,
+          onRefresh: face,
+        },
+      });
+
+      // Tabbing to an off-screen project brings it into view.
+      const onFocus = (e: FocusEvent) => {
+        const panel = (e.target as HTMLElement).closest<HTMLElement>(".work-panel");
+        const root = section.current;
+        if (!panel || !root || !(e.target as HTMLElement).matches(":focus-visible")) return;
+        const progress = gsap.utils.clamp(
+          0, 1, (panel.offsetLeft + panel.offsetWidth / 2 - window.innerWidth / 2) / travel(),
+        );
+        const top = root.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top: top + progress * (root.offsetHeight - window.innerHeight) });
+      };
+      row.addEventListener("focusin", onFocus);
+      return () => {
+        row.removeEventListener("focusin", onFocus);
+        for (const panel of panels) panel.style.transform = "";
+      };
+    });
+
+    return () => mm.revert();
+  }, []);
+
+  return (
+    <section id="projects" ref={section} className="work on-deep fill">
+      <Edge shape="tide" />
+      <div className="work-view">
+        <h2 className="title gutter">
+          <Letters label="Our work, out in the world" weights={[600, 800]}>
+            <Split text="Our work, out in the" />{" "}
+            <span className="soft">
+              <Split text="world" offset={16} />
+            </span>
+          </Letters>
+        </h2>
+        <div ref={track} className="work-row">
+          {showcaseProjects.map((project, i) => (
+            <article key={project.title} className="work-panel">
+              <div className="work-frame">
+                <Preview project={project} frame={frames[i % frames.length]} onOpen={() => setSelected(project)} />
               </div>
-
-              {/* Content */}
-              <div style={{ padding: 'clamp(1.5rem, 2vw, 2rem)' }}>
-                <div className="text-xs text-teal-accent font-semibold mb-4 md:mb-5 uppercase tracking-wide">
-                  {project.category}
+              <div className="work-caption">
+                <div>
+                  <h3 className="font-display text-3xl font-semibold tracking-[-0.045em] lg:text-[2.6rem]">{project.title}</h3>
+                  <p className="mt-2 font-serif text-[1.4rem] leading-tight italic">{project.category}</p>
                 </div>
-                <h3 className="text-xl font-bold mb-5 md:mb-6 group-hover:text-teal-accent transition-colors">
-                  {project.title}
-                </h3>
-                <p className="text-gray-medium text-sm mb-6 md:mb-8 leading-relaxed">
-                  {project.description}
-                </p>
-
-                {/* Tags */}
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {project.tags.slice(0, 3).map((tag) => (
-                    <span
-                      key={tag}
-                      className="px-2 py-1 bg-white/5 border border-white/10 text-xs text-gray-light rounded"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-
-                {/* View Details */}
-                <div className="flex items-center text-teal-accent font-semibold text-sm group-hover:gap-2 gap-1 transition-all">
-                  <span>View Details</span>
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
+                <div className="max-w-[48ch]">
+                  <p>{project.description}</p>
+                  <p className="mt-3 flex flex-wrap gap-x-7 gap-y-2 font-semibold">
+                    {project.liveUrl && (
+                      <a className="text-link" href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+                        Visit live site<span className="sr-only">: {project.title} (opens in a new tab)</span>
+                      </a>
+                    )}
+                    <button type="button" className="text-link" onClick={() => setSelected(project)}>
+                      Project details<span className="sr-only">: {project.title}</span>
+                    </button>
+                  </p>
                 </div>
               </div>
-            </div>
+            </article>
           ))}
+          {otherProjects.length > 0 && (
+            <div className="work-panel work-more">
+              <h3 className="font-display text-3xl font-semibold tracking-[-0.045em] lg:text-[2.6rem]">Also in the portfolio</h3>
+              <ul className="mt-8 flex flex-col gap-8">
+                {otherProjects.map((project) => (
+                  <li key={project.title}>
+                    <button
+                      type="button"
+                      className="text-link text-left font-display text-2xl font-semibold"
+                      onClick={() => setSelected(project)}
+                    >
+                      {project.title}
+                    </button>
+                    <p className="mt-2 max-w-[40ch]">{project.description}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </div>
-
-      {/* Modal */}
-      <AnimatePresence>
-        {selectedProject && (
-          <motion.div
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center"
-            style={{ padding: '1rem' }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setSelectedProject(null)}
-          >
-            <motion.div
-              className="bg-navy-primary border border-teal-accent/30 rounded-2xl w-full"
-              style={{
-                maxWidth: '56rem',
-                maxHeight: '90vh',
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: 'column',
-              }}
-              initial={{ scale: 0.9, y: 50 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 50 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Header */}
-              <div className={`bg-linear-to-br ${selectedProject.gradient} relative`} style={{ height: '180px', flexShrink: 0 }}>
-                {selectedProject.previewImage && (
-                  <Image
-                    src={selectedProject.previewImage}
-                    alt={`${selectedProject.title} website preview`}
-                    fill
-                    sizes="(min-width: 896px) 896px, 100vw"
-                    className="object-cover"
-                  />
-                )}
-                <div className={`absolute inset-0 ${selectedProject.previewImage ? 'bg-black/25' : 'bg-black/10'}`} />
-                <button
-                  className="absolute top-4 right-4 w-10 h-10 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white/20 transition-all"
-                  onClick={() => setSelectedProject(null)}
-                >
-                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-
-              {/* Content */}
-              <div style={{ 
-                padding: '1.5rem 2rem 2rem',
-                flex: '1 1 auto',
-                display: 'flex',
-                flexDirection: 'column',
-                minHeight: 0
-              }}>
-                <div className="text-xs text-teal-accent font-semibold mb-2 uppercase tracking-wide">
-                  {selectedProject.category}
-                </div>
-                <h3 className="text-2xl font-bold mb-3">{selectedProject.title}</h3>
-                <p className="text-gray-medium mb-4 leading-relaxed text-sm">
-                  {selectedProject.longDescription}
-                </p>
-
-                {/* Features and Tech in 2 columns */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
-                  {/* Features */}
-                  <div>
-                    <h4 className="text-base font-semibold mb-2">Key Features:</h4>
-                    <ul className="space-y-1.5">
-                      {selectedProject.features.map((feature, idx) => (
-                        <li key={idx} className="flex items-center gap-2 text-gray-medium text-sm">
-                          <span className="text-teal-accent text-xs">✓</span>
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {/* Tech Stack */}
-                  <div>
-                    <h4 className="text-base font-semibold mb-2">Tech Stack:</h4>
-                    <div className="flex flex-wrap gap-1.5">
-                      {selectedProject.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="px-2 py-1 bg-teal-accent/10 border border-teal-accent/30 text-teal-accent rounded-full text-xs"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* View Live Project Button */}
-                {selectedProject.liveUrl && (
-                  <div className="pt-3 mt-auto border-t border-white/10">
-                    <a
-                      href={selectedProject.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-gradient inline-flex items-center gap-2 w-full sm:w-auto justify-center text-sm"
-                      style={{ padding: '0.625rem 1.5rem' }}
-                    >
-                      <span>View Live Project</span>
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                      </svg>
-                    </a>
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <ProjectDialog project={selected} onClose={() => setSelected(null)} />
     </section>
   );
 }

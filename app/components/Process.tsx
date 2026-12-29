@@ -1,132 +1,112 @@
-'use client';
+"use client";
 
-import { motion } from 'framer-motion';
-import { useInView } from 'framer-motion';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from "react";
+import { processSteps } from "../lib/content";
+import { gsap, ScrollTrigger } from "../lib/gsap";
+import Edge from "./Edge";
+import Surface from "./engine/Surface";
+import { useFormation } from "./engine/useFormation";
+import Letters, { Split } from "./Letters";
+import StillWorld from "./StillWorld";
 
-const processSteps = [
-  {
-    number: '01',
-    title: 'Plan',
-    description: 'Discovery and strategy phase where we understand your vision, goals, and requirements.',
-    icon: '📋',
-  },
-  {
-    number: '02',
-    title: 'Design',
-    description: 'Creating wireframes, mockups, and user experiences that bring your ideas to life.',
-    icon: '🎨',
-  },
-  {
-    number: '03',
-    title: 'Develop',
-    description: 'Building robust, scalable applications with clean code and best practices.',
-    icon: '⚙️',
-  },
-  {
-    number: '04',
-    title: 'Deploy',
-    description: 'Launching your application with CI/CD pipelines and cloud infrastructure.',
-    icon: '🚀',
-  },
-  {
-    number: '05',
-    title: 'Support',
-    description: 'Ongoing maintenance, updates, and optimization to ensure peak performance.',
-    icon: '🛠️',
-  },
+/** From rough stone to polished disc, as the idea takes shape. */
+const outlines = [
+  "61% 39% 52% 48% / 44% 59% 41% 56%",
+  "2.5rem",
+  "2.5rem 50% 2.5rem 2.5rem",
+  "2.5rem 50% 2.5rem 50%",
+  "50% 50% 50% 2.5rem",
+  "50%",
 ];
+const RADIUS = 48;
 
+/**
+ * One build, six stages: the same blocks go from loose rubble to grid, page,
+ * structure, tested structure and finally the finished mark. The ring around
+ * them closes as the journey does.
+ */
 export default function Process() {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: '-100px' });
+  const section = useRef<HTMLElement>(null);
+  const [active, setActive] = useState(0);
+  useFormation(section, processSteps[active].formation);
+
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.utils.toArray<HTMLElement>(".journey-step").forEach((step, i) => {
+        ScrollTrigger.create({
+          trigger: step,
+          start: "top 62%",
+          end: "bottom 62%",
+          onToggle: (self) => {
+            if (self.isActive) setActive(i);
+          },
+        });
+      });
+      gsap.fromTo(
+        ".journey-line",
+        { strokeDashoffset: 1 },
+        {
+          strokeDashoffset: 0,
+          ease: "none",
+          scrollTrigger: { trigger: ".journey-steps", start: "top 62%", end: "bottom 62%", scrub: true },
+        },
+      );
+    }, section);
+    return () => ctx.revert();
+  }, []);
 
   return (
-    <section id="process" className="w-full relative overflow-hidden" style={{ paddingTop: 'clamp(3rem, 6vw, 6rem)', paddingBottom: 'clamp(3rem, 6vw, 6rem)' }}>
-      {/* Background Pattern */}
-      <div className="absolute inset-0 opacity-5">
-        <div className="absolute inset-0" style={{
-          backgroundImage: 'radial-gradient(circle, #00C9A7 1px, transparent 1px)',
-          backgroundSize: '30px 30px',
-        }}></div>
-      </div>
-
-      <div ref={ref} className="relative z-10 w-full" style={{ padding: '0 clamp(2rem, 5vw, 6rem)' }}>
-        <div className="text-center" style={{ marginBottom: 'clamp(2.5rem, 4vw, 4.5rem)', marginTop: 0 }}>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold" style={{ marginBottom: 'clamp(2.5rem, 3vw, 3.5rem)' }}>
-            Our <span className="gradient-text">Process</span>
-          </h2>
-          <p className="text-lg sm:text-xl text-gray-medium max-w-2xl mx-auto leading-relaxed" style={{ maxWidth: '700px', margin: '0 auto', textAlign: 'center' }}>
-            A proven methodology that delivers exceptional results every time.
-          </p>
+    <section id="process" ref={section} className="process on-ground fill gutter">
+      <Edge shape="swell" />
+      <h2 className="title max-w-[12ch]">
+        <Letters label="From loose idea to live product" weights={[600, 800]}>
+          <Split text="From" />{" "}
+          <span className="soft">
+            <Split text="loose idea" offset={4} />
+          </span>{" "}
+          <Split text="to live product" offset={13} />
+        </Letters>
+      </h2>
+      <div className="journey">
+        <div className="journey-hub" aria-hidden="true">
+          <svg className="journey-orbit" viewBox="-52 -52 104 104" fill="none">
+            <circle r={RADIUS} stroke="currentColor" strokeOpacity="0.28" strokeWidth="0.5" />
+            <circle className="journey-line" r={RADIUS} stroke="currentColor" strokeWidth="1.1" pathLength={1} strokeDasharray="1" strokeLinecap="round" />
+            {processSteps.map((step, i) => {
+              const a = ((i + 1) / processSteps.length) * Math.PI * 2;
+              return (
+                <circle
+                  key={step.title}
+                  cx={(Math.cos(a) * RADIUS).toFixed(3)}
+                  cy={(Math.sin(a) * RADIUS).toFixed(3)}
+                  r={i === active ? 3 : 1.7}
+                  fill={i <= active ? "currentColor" : "var(--ground)"}
+                  stroke="currentColor"
+                  strokeWidth="0.6"
+                  style={{ transition: "r 0.5s var(--spring), fill 0.3s" }}
+                />
+              );
+            })}
+          </svg>
+          <div className="window journey-window" style={{ "--shape": outlines[active] } as React.CSSProperties}>
+            <StillWorld sizes="(min-width: 1024px) 30vw, 62vw" />
+            <Surface scene="parts" zoom={1.24} />
+          </div>
         </div>
-
-        {/* Timeline */}
-        <div className="relative">
-          {/* Connecting Line */}
-          <div 
-            className="hidden lg:block absolute"
-            style={{
-              left: '50%',
-              top: 0,
-              bottom: 0,
-              width: '2px',
-              background: 'linear-gradient(to bottom, #00C9A7 0%, #00C9A7 80%, transparent 100%)',
-              transform: 'translateX(-50%)',
-              zIndex: 0
-            }}
-          />
-
-          {processSteps.map((step, index) => (
-            <div key={index} className="relative last:mb-0" style={{ marginBottom: index === processSteps.length - 1 ? 0 : 'clamp(2.5rem, 4vw, 4rem)' }}>
-              <div className={`lg:grid lg:grid-cols-2 lg:gap-12 items-center ${index % 2 === 0 ? '' : 'lg:flex-row-reverse'}`}>
-                {/* Content */}
-                <div className={`${index % 2 === 0 ? 'lg:text-right' : 'lg:col-start-2'}`}>
-                  <div className="inline-block modern-card text-left hover:scale-105 transition-transform" style={{ padding: 'clamp(1.5rem, 2.5vw, 3rem)' }}>
-                    <div className="text-5xl mb-6 md:mb-7">{step.icon}</div>
-                    <div className="text-teal-accent text-sm font-bold mb-3 md:mb-4">{step.number}</div>
-                    <h3 className="text-2xl font-bold mb-4 md:mb-5">{step.title}</h3>
-                    <p className="text-gray-medium leading-relaxed">{step.description}</p>
-                  </div>
-                </div>
-
-                {/* Timeline Dot */}
-                <div 
-                  className="hidden lg:block absolute"
-                  style={{
-                    left: '50%',
-                    top: '50%',
-                    transform: 'translate(-50%, -50%)',
-                    zIndex: 10
-                  }}
-                >
-                  <div 
-                    className="rounded-full transition-transform hover:scale-150"
-                    style={{
-                      width: '24px',
-                      height: '24px',
-                      background: '#00C9A7',
-                      border: '4px solid #0B132B',
-                      boxShadow: '0 10px 15px -3px rgba(0, 201, 167, 0.5)'
-                    }}
-                  />
-                </div>
-
-                {/* Empty space for alternating layout */}
-                <div className={index % 2 === 0 ? 'lg:col-start-2' : 'hidden lg:block'} />
-              </div>
-            </div>
+        <ol className="journey-steps">
+          {processSteps.map((step, i) => (
+            <li key={step.title} className="journey-step" data-active={i === active}>
+              <span className="journey-number" aria-hidden="true">
+                {i + 1}
+              </span>
+              <h3 className="mt-3 font-display text-3xl font-semibold tracking-[-0.045em] lg:text-[clamp(1.7rem,2.3vw,2.6rem)] lg:leading-[1.08]">
+                {step.title}
+              </h3>
+              <p className="lede mt-3 max-w-[40ch]">{step.description}</p>
+            </li>
           ))}
-        </div>
-
-        {/* CTA */}
-        <div className="text-center" style={{ marginTop: 'clamp(2.5rem, 4vw, 3.5rem)', paddingTop: 'clamp(1.5rem, 2vw, 2.5rem)' }}>
-          <a href="#contact" className="btn-primary inline-block">
-            Start Your Project
-          </a>
-        </div>
+        </ol>
       </div>
     </section>
   );
 }
-
