@@ -1,34 +1,31 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Serif, Manrope, Sora } from "next/font/google";
+import { Manrope, Newsreader } from "next/font/google";
 import "./globals.css";
 import StructuredData from "./components/StructuredData";
-import { DEFAULT_WORLD, getWorld } from "./lib/worlds";
+import { brand } from "./lib/worlds";
 
-// Round geometric display face; its weight axis is what the headline plays with.
-const sora = Sora({ variable: "--font-sora", subsets: ["latin"], display: "swap" });
-
-// The soft voice next to it. Only the italic is used.
-const instrument = Instrument_Serif({
-  variable: "--font-instrument",
+// Headlines: normal width and upright, with finer strokes the larger it is set.
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
   subsets: ["latin"],
-  weight: "400",
-  style: "italic",
+  axes: ["opsz"],
   display: "swap",
 });
 
+// Everything you read or press.
 const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"], display: "swap" });
 
-const title = "IconiqEng | Website Development and Digital Experience Studio";
+const title = "IconiqEng | Website and Web App Development for Businesses";
 const description =
-  "We don't just build websites. We create digital experiences that make businesses stand out. Website, full-stack, e-commerce and custom web app development from IconiqEng.";
+  "We design and develop websites, online stores and custom web applications that help businesses communicate better, connect with their customers and grow online.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://iconiqeng.com"),
   title,
   description,
   keywords: [
-    "website development", "web development agency", "full-stack development", "e-commerce development",
-    "custom web applications", "UI/UX design", "3D websites", "React", "Next.js", "Node.js", "Python", "AWS",
+    "business website development", "web development company", "custom web applications", "e-commerce development",
+    "full-stack development", "UI/UX design", "website redesign", "website maintenance", "React", "Next.js",
   ],
   authors: [{ name: "IconiqEng" }],
   creator: "IconiqEng",
@@ -59,7 +56,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: getWorld(DEFAULT_WORLD).palette.ground,
+  themeColor: brand.ivory,
   colorScheme: "light",
 };
 
@@ -68,8 +65,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${sora.variable} ${instrument.variable} ${manrope.variable}`}
-      // The chosen world and the 3D stage's status are recorded on this element after hydration.
+      className={`${newsreader.variable} ${manrope.variable}`}
+      // The status of the 3D is recorded on this element after hydration.
       suppressHydrationWarning
     >
       <head>

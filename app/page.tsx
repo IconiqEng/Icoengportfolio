@@ -1,12 +1,13 @@
 import { MotionConfig } from "framer-motion";
 import Navigation from "./components/Navigation";
 import Hero from "./components/Hero";
-import About from "./components/About";
+import Approach from "./components/Approach";
 import Services from "./components/Services";
-import Projects from "./components/Projects";
-import Explore from "./components/Explore";
-import Process from "./components/Process";
+import Work from "./components/Work";
 import WhyUs from "./components/WhyUs";
+import Workflow from "./components/Workflow";
+import Trust from "./components/Trust";
+import Studio from "./components/Studio";
 import Contact from "./components/Contact";
 import Footer from "./components/Footer";
 import Stage from "./components/engine/Stage";
@@ -25,12 +26,13 @@ export default function Home() {
       <Navigation />
       <main id="main">
         <Hero />
-        <About />
+        <Approach />
         <Services />
-        <Projects />
-        <Explore />
-        <Process />
+        <Work />
         <WhyUs />
+        <Workflow />
+        <Trust />
+        <Studio />
         <Contact />
       </main>
       <Footer />

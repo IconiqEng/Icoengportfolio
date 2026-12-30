@@ -1,23 +1,21 @@
-import { DEFAULT_WORLD, type Composition, type WorldId } from "../../lib/worlds";
+import type { Palette, WorldId } from "../../lib/worlds";
 import type { FormationId } from "./formations";
 
-/** The seven worlds, plus two working scenes used by the content sections. */
-export type SceneId = WorldId | "parts" | "mark";
+/** The studio's motion styles, plus the scenes the content sections use. */
+export type SceneId = WorldId | "atelier" | "parts" | "mark";
 
 /**
  * Discrete state that React components read. Everything that changes every
  * frame lives in `live` instead, so scrolling never re-renders the page.
  */
 interface Site {
-  /** The world the whole site is wearing. */
-  world: WorldId;
-  /** The world being visited full screen, if any. */
-  visiting: WorldId | null;
   motion: boolean;
   status: "loading" | "ready" | "fallback";
+  /** Motion style the visitor added to their brief from the studio. */
+  style: WorldId | null;
 }
 
-let site: Site = { world: DEFAULT_WORLD, visiting: null, motion: true, status: "loading" };
+let site: Site = { motion: true, status: "loading", style: null };
 const listeners = new Set<() => void>();
 
 export const getSite = () => site;
@@ -41,16 +39,18 @@ export const live = {
   dirty: 3,
   /** 0..1 as the hero scrolls away. */
   heroExit: 0,
-  /** Where the full-screen object sits. Animated when entering a world. */
-  frame: { x: 0, y: 0, zoom: 1 } as Composition,
-  /** Playground controls, 0..1 with 0.5 as the resting value. */
+  /** Studio controls, 0..1 with 0.5 as the resting value. */
   amount: 0.5,
   energy: 0.5,
   shuffle: 0,
   formation: "website" as FormationId,
   locked: [false, false, false, false] as Locked,
-  /** Called once with the finished frame, before the next world is drawn. */
-  capture: null as null | ((canvas: HTMLCanvasElement) => void),
+};
+
+/** Sets the studio's controls. */
+export const tune = (values: Partial<Pick<typeof live, "amount" | "energy" | "shuffle">>) => {
+  Object.assign(live, values);
+  redraw();
 };
 
 /** Asks for a few more frames, for changes made while motion is off. */
@@ -58,10 +58,13 @@ export const redraw = () => {
   live.dirty = 3;
 };
 
-/** A small live window somewhere in the page. */
+/** A live 3D window somewhere in the page. */
 export interface SurfaceEntry {
   canvas: HTMLCanvasElement;
   scene: SceneId;
+  palette: Palette;
+  /** Follows the studio's sliders. */
+  tuned: boolean;
   visible: boolean;
   hovered: boolean;
   width: number;
@@ -71,22 +74,6 @@ export interface SurfaceEntry {
   onDrawn: () => void;
 }
 export const surfaces = new Set<SurfaceEntry>();
-
-/** Parts of the page that show the full-screen stage behind them. */
-const openings = new Set<Element>();
-export const stageVisible = () => openings.size > 0 || site.visiting !== null;
-export function watchOpening(element: Element) {
-  const observer = new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting) openings.add(element);
-    else openings.delete(element);
-    redraw();
-  });
-  observer.observe(element);
-  return () => {
-    observer.disconnect();
-    openings.delete(element);
-  };
-}
 
 /** Pointer in page pixels, tracked on window because canvases ignore events. */
 export const pointer = { x: 0, y: 0, active: false, pressed: 0 };

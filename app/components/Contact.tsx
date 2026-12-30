@@ -1,45 +1,38 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { services } from "../lib/content";
+import { sendBrief } from "../actions/sendBrief";
+import { answered, briefText, budgets, emptyBrief, maxLength, projectTypes, type BriefResult } from "../lib/brief";
 import { site } from "../lib/site";
-import Edge from "./Edge";
-import { live, redraw } from "./engine/store";
+import { brand, getWorld, type Palette } from "../lib/worlds";
+import { live, redraw, setSite } from "./engine/store";
 import Surface from "./engine/Surface";
-import Letters, { Split } from "./Letters";
+import { useSite } from "./engine/useSite";
+import Lines from "./Lines";
 import MarkSvg from "./MarkSvg";
 
-const projectTypes = [...services.map((s) => s.title), "Something else"];
-const budgets = ["Under ₹50,000", "₹50,000 to ₹2 lakh", "₹2 lakh to ₹5 lakh", "Above ₹5 lakh", "Not sure yet"];
+const problems: Record<Exclude<BriefResult, "sent">, string> = {
+  invalid: "Something in the form needs another look. Please check your email address, then try again.",
+  busy: "You've sent a few briefs already. Please wait ten minutes, or reach us another way.",
+  failed: "Your brief didn't go through. Nothing you typed is lost.",
+};
 
-const empty = { name: "", email: "", company: "", type: "", budget: "", details: "" };
-type Fields = typeof empty;
-
-function toBrief(f: Fields) {
-  const facts = [
-    ["Name", f.name],
-    ["Email", f.email],
-    ["Company", f.company],
-    ["Project type", f.type],
-    ["Budget", f.budget],
-  ]
-    .filter(([, value]) => value)
-    .map(([label, value]) => `${label}: ${value}`);
-  return [...facts, "", f.details].join("\n");
-}
+/** On the olive field the logo needs the lighter colours. */
+const markPalette: Palette = { ground: brand.olive, ink: brand.brown, paper: brand.ivory, a: brand.coral, b: brand.sage, c: brand.champagne };
 
 export default function Contact() {
-  const [fields, setFields] = useState<Fields>(empty);
-  const [drafted, setDrafted] = useState(false);
+  const [fields, setFields] = useState(emptyBrief);
+  const style = useSite("style");
+  // The motion style is picked in the studio, not in this form.
+  const brief = { ...fields, style: style ? getWorld(style).name : "" };
+  const [trap, setTrap] = useState("");
+  const [result, setResult] = useState<BriefResult | null>(null);
+  const [sending, startSending] = useTransition();
   const [copied, setCopied] = useState(false);
 
   // The four required answers are the four pieces of the mark.
-  const { name, email, type, details } = fields;
-  const locked = useMemo<[boolean, boolean, boolean, boolean]>(
-    () => [name.trim().length > 1, /^\S+@\S+\.\S+$/.test(email), type !== "", details.trim().length > 9],
-    [name, email, type, details],
-  );
+  const locked = useMemo(() => answered(fields), [fields]);
   const count = locked.filter(Boolean).length;
 
   useEffect(() => {
@@ -49,22 +42,26 @@ export default function Contact() {
 
   const change = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setFields({ ...fields, [e.target.name]: e.target.value });
-    setDrafted(false);
+    setResult(null);
     setCopied(false);
   };
 
-  // The site has no mail backend, so the enquiry goes out through the visitor's own mail app.
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const subject = `${fields.type}: enquiry from ${fields.company || fields.name}`;
-    const mail = `mailto:${site.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(toBrief(fields))}`;
-    window.open(mail, "_self");
-    setDrafted(true);
+    if (sending || result === "sent") return;
+    setResult(null);
+    startSending(async () => {
+      // A dropped connection or a page left open across a deploy throws instead of answering.
+      setResult(await sendBrief(brief, trap).catch((): BriefResult => "failed"));
+    });
   };
+
+  // The way round if sending fails: the visitor's own mail app.
+  const mailto = `mailto:${site.email}?subject=${encodeURIComponent(`${fields.type}: enquiry from ${fields.company || fields.name}`)}&body=${encodeURIComponent(briefText(brief))}`;
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(toBrief(fields));
+      await navigator.clipboard.writeText(briefText(brief));
       setCopied(true);
     } catch {
       setCopied(false);
@@ -72,26 +69,21 @@ export default function Contact() {
   };
 
   return (
-    <section id="contact" className="contact on-paper fill gutter">
-      <Edge shape="tide" />
-      <div className="contact-grid">
-        <div>
-          <h2 className="title">
-            <Letters label="Start your project" weights={[600, 800]}>
-              <Split text="Start your" />{" "}
-              <span className="soft">
-                <Split text="project" offset={9} />
-              </span>
-            </Letters>
-          </h2>
-          <p className="lede mt-6 max-w-[34ch]">
-            Tell us what you want to build. Every answer puts a piece of our mark in place.
+    <section id="contact" className="contact field-block on-olive">
+      <h2 className="title">
+        <Lines lines={["Have an idea?", <em key="b">Let&rsquo;s build something meaningful.</em>]} />
+      </h2>
+      <div className="contact-grid mt-10 lg:mt-16">
+        <div className="contact-side">
+          <p className="lede max-w-[30rem]">
+            Tell us what you have in mind, even if it is only a rough sketch. We typically reply within 24 hours on business
+            days.
           </p>
-          <div className="window contact-mark needs-stage mt-9 [--ground:color-mix(in_srgb,var(--b)_45%,var(--paper))]">
-            <Surface scene="mark" />
+          <div className="contact-mark needs-stage my-6">
+            <Surface scene="mark" palette={markPalette} within=".contact" zoom={0.86} />
           </div>
-          <address className="mt-9 not-italic">
-            <a className="text-link font-display text-[clamp(1.3rem,2vw,1.9rem)] font-semibold tracking-[-0.04em]" href={`mailto:${site.email}`}>
+          <address className="not-italic">
+            <a className="text-link font-display text-[clamp(1.4rem,1.95vw,1.95rem)] leading-tight" href={`mailto:${site.email}`}>
               {site.email}
             </a>
             <p className="mt-4 flex flex-wrap gap-x-7 gap-y-2 font-semibold">
@@ -106,25 +98,24 @@ export default function Contact() {
                 </a>
               )}
             </p>
-            <p className="mt-4">We typically reply within 24 hours on business days.</p>
           </address>
         </div>
 
-        <div className="contact-panel on-ground fill">
+        <div className="contact-panel on-ivory">
           <form onSubmit={submit} className="contact-form">
             <div className="field">
               <label htmlFor="name">Name</label>
-              <input id="name" name="name" autoComplete="name" required minLength={2} value={fields.name} onChange={change} />
+              <input id="name" name="name" autoComplete="name" required minLength={2} maxLength={maxLength.name} value={fields.name} onChange={change} />
             </div>
             <div className="field">
               <label htmlFor="email">Email</label>
-              <input id="email" name="email" type="email" autoComplete="email" required value={fields.email} onChange={change} />
+              <input id="email" name="email" type="email" autoComplete="email" required maxLength={maxLength.email} value={fields.email} onChange={change} />
             </div>
             <div className="field">
               <label htmlFor="company">
-                Company <span className="font-normal">(optional)</span>
+                Business name <span className="font-normal">(optional)</span>
               </label>
-              <input id="company" name="company" autoComplete="organization" value={fields.company} onChange={change} />
+              <input id="company" name="company" autoComplete="organization" maxLength={maxLength.company} value={fields.company} onChange={change} />
             </div>
             <div className="field">
               <label htmlFor="type">Project type</label>
@@ -150,6 +141,16 @@ export default function Contact() {
                 ))}
               </div>
             </fieldset>
+            {style && (
+              <p className="flex flex-wrap items-center gap-x-4 gap-y-1 lg:col-span-2">
+                <span>
+                  <strong className="font-bold">Motion style:</strong> {brief.style}
+                </span>
+                <button type="button" className="text-link font-semibold" onClick={() => setSite({ style: null })}>
+                  Remove<span className="sr-only"> {brief.style} from the brief</span>
+                </button>
+              </p>
+            )}
             <div className="field lg:col-span-2">
               <label htmlFor="details">Project description</label>
               <textarea
@@ -157,6 +158,7 @@ export default function Contact() {
                 name="details"
                 required
                 minLength={10}
+                maxLength={maxLength.details}
                 rows={5}
                 placeholder="What should it do, who is it for, and when do you need it?"
                 value={fields.details}
@@ -165,33 +167,54 @@ export default function Contact() {
             </div>
 
             <div className="flex flex-wrap items-center gap-x-7 gap-y-5 lg:col-span-2">
-              <button type="submit" className="btn btn-primary">
-                Email your brief
+              <button type="submit" className="btn" aria-disabled={sending || result === "sent"}>
+                {sending ? "Sending your brief" : result === "sent" ? "Brief sent" : "Email your brief"}
               </button>
-              <span className="flex items-center gap-3 font-semibold">
-                <MarkSvg className="h-10 w-auto" locked={locked} />
-                {count === 4 ? "All four pieces in place" : `${count} of 4 pieces in place`}
-              </span>
+              {result !== "sent" && (
+                <span className="flex items-center gap-3 font-semibold">
+                  <MarkSvg className="h-9 w-auto text-olive" locked={locked} />
+                  {count === 4 ? "Ready to send" : `${count} of 4 needed answers`}
+                </span>
+              )}
+            </div>
+
+            {/* Hidden from people; bots that fill in every field give themselves away here. */}
+            <div className="hidden" aria-hidden="true">
+              <input name="extra" tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />
             </div>
 
             <div role="status" className="lg:col-span-2">
               <AnimatePresence>
-                {drafted && (
+                {result && (
                   <motion.div
+                    key={result}
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: "auto", opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
                     transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
                     className="overflow-hidden"
                   >
-                    <p className="font-semibold">Your brief is ready in your email app. Press send there to reach us.</p>
-                    <p className="mt-2">
-                      Nothing opened?{" "}
-                      <button type="button" className="text-link font-semibold" onClick={copy}>
-                        {copied ? "Copied." : "Copy the brief"}
-                      </button>{" "}
-                      {copied ? "Now paste it into an email" : "and send it"} to {site.email}.
-                    </p>
+                    {result === "sent" ? (
+                      <>
+                        <p className="font-semibold">Thank you, {fields.name.trim()}. Your brief is in our inbox.</p>
+                        <p className="mt-2">We&apos;ll reply to {fields.email.trim()}.</p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="font-semibold">{problems[result]}</p>
+                        <p className="mt-2">
+                          You can also{" "}
+                          <a className="text-link font-semibold" href={mailto}>
+                            send it from your email app
+                          </a>
+                          , or{" "}
+                          <button type="button" className="text-link font-semibold" onClick={copy}>
+                            {copied ? "paste the copied brief" : "copy the brief"}
+                          </button>{" "}
+                          into an email to {site.email}.
+                        </p>
+                      </>
+                    )}
                   </motion.div>
                 )}
               </AnimatePresence>

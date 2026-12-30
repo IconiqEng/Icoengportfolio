@@ -1,40 +1,29 @@
+import { services } from "../lib/content";
+import { site } from "../lib/site";
+
+/** Company details for search engines, from the same source as the page. */
 export default function StructuredData() {
-  const structuredData = {
+  const data = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    "name": "IconiqEng",
-    "description": "Full-stack web development studio specializing in React, Node.js, Python, and AWS",
-    "url": "https://iconiqeng.com",
-    "logo": "https://iconiqeng.com/IconiqEng.png",
-    "sameAs": [
-      "https://github.com/iconiqeng-hash",
-      "https://www.linkedin.com/in/iconic-engineers-54bbb6396",
-      "https://www.instagram.com/iconiq_eng"
-    ],
-    "contactPoint": {
+    name: site.name,
+    description:
+      "Design and development of websites, online stores and custom web applications for businesses.",
+    url: site.url,
+    logo: `${site.url}/IconiqEng.png`,
+    sameAs: site.social.map((s) => s.href),
+    contactPoint: {
       "@type": "ContactPoint",
-      "email": "iconiqeng@gmail.com",
-      "telephone": ["+91-83686-64323", "+91-95825-75762"],
-      "contactType": "Customer Service"
+      email: site.email,
+      telephone: site.phones.map((p) => p.label),
+      contactType: "Customer Service",
     },
-    "address": {
-      "@type": "PostalAddress",
-      "addressCountry": "IN"
-    },
-    "serviceType": [
-      "Full-Stack Web Development",
-      "Custom Web App Design",
-      "API Integration",
-      "Cloud Deployment",
-      "UI/UX Design"
-    ]
+    address: { "@type": "PostalAddress", addressCountry: "IN" },
+    makesOffer: services.map((s) => ({
+      "@type": "Offer",
+      itemOffered: { "@type": "Service", name: s.title, description: s.line },
+    })),
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-    />
-  );
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />;
 }
-

@@ -20,10 +20,9 @@ export const site = {
 } as const;
 
 export const navLinks = [
-  { label: "About", id: "about" },
+  { label: "Approach", id: "approach" },
   { label: "Services", id: "services" },
-  { label: "Work", id: "projects" },
-  { label: "Imagine", id: "explore" },
-  { label: "Process", id: "process" },
-  { label: "Why us", id: "why-us" },
+  { label: "Work", id: "work" },
+  { label: "Workflow", id: "workflow" },
+  { label: "Motion studio", id: "studio" },
 ] as const;

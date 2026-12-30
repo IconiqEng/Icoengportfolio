@@ -10,17 +10,17 @@ const FRAMES = 20;
 const FIRST_MOVE_MS = 1500;
 const REST_MS = 7000;
 
-const TILE = "#5a2833";
+const TILE = "#535a36";
 
 /**
  * The mark on a 16 pixel grid, matching the smallest size in favicon.ico.
  * Each piece leaves through its own edge of the tile and comes back.
  */
 const pieces = [
-  { d: "M2 7V2Q5 2.2 5 5V7Z", fill: "#e98270", x: 0, y: -8, from: 0 },
-  { d: "M5 9V14Q2 13.8 2 11V9Z", fill: "#a8c9d8", x: 0, y: 8, from: 0.08 },
-  { d: "M6 7V4Q6 2 8 2H14L12.7 5H9V6H12V7Z", fill: "#f4d878", x: 11, y: 0, from: 0.24 },
-  { d: "M6 9H12V10H9V11H12.7L14 14H8Q6 14 6 12Z", fill: "#f4d878", x: 11, y: 0, from: 0.34 },
+  { d: "M2 7V2Q5 2.2 5 5V7Z", fill: "#e58a6b", x: 0, y: -8, from: 0 },
+  { d: "M5 9V14Q2 13.8 2 11V9Z", fill: "#c9cdae", x: 0, y: 8, from: 0.08 },
+  { d: "M6 7V4Q6 2 8 2H14L12.7 5H9V6H12V7Z", fill: "#f7f2e7", x: 11, y: 0, from: 0.24 },
+  { d: "M6 9H12V10H9V11H12.7L14 14H8Q6 14 6 12Z", fill: "#f7f2e7", x: 11, y: 0, from: 0.34 },
 ];
 const MOVE = 0.66;
 

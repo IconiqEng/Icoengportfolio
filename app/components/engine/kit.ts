@@ -41,6 +41,8 @@ export interface WorldInstance {
   scene: Scene;
   camera: PerspectiveCamera;
   update(view: View): void;
+  /** Pictures the scene should not be shown without. */
+  ready?: Promise<unknown>;
   /** Narrowest aspect ratio the object fits in at zoom 1. */
   fit?: number;
 }

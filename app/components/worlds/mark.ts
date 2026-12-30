@@ -54,7 +54,7 @@ const mark: WorldFactory = () => {
         );
         mesh.rotation.x = ease(mesh.rotation.x, home ? 0 : l[3] * 0.6);
         mesh.rotation.y = ease(mesh.rotation.y, home ? 0 : l[3]);
-        material.color.copy([v.colors.a, v.colors.b, v.colors.c, v.colors.ink][i]);
+        material.color.copy([v.colors.a, v.colors.b, v.colors.c, v.colors.paper][i]);
       });
       wall.material.color.copy(v.colors.ink);
     },

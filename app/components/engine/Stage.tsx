@@ -7,7 +7,7 @@ import { useSite } from "./useSite";
 
 const StageCanvas = dynamic(() => import("./StageCanvas"), { ssr: false });
 
-/** If WebGL fails while running, the page falls back to its painted shapes. */
+/** If WebGL fails while running, the page falls back to still pictures. */
 class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
@@ -29,6 +29,7 @@ function hasWebGL() {
   }
 }
 
+/** The hidden WebGL canvas that every live window on the page is drawn with. */
 export default function Stage() {
   const [start, setStart] = useState(false);
   const status = useSite("status");
@@ -48,13 +49,12 @@ export default function Stage() {
   }, [status]);
 
   return (
-    <div className="stage" id="stage" aria-hidden="true">
+    <div className="stage" aria-hidden="true">
       {start && status !== "fallback" && (
         <Boundary>
           <StageCanvas />
         </Boundary>
       )}
-      <canvas className="stage-still" id="stage-still" />
     </div>
   );
 }

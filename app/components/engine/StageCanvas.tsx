@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import { Director } from "./director";
-import { getSite, redraw, setSite, trackPointer } from "./store";
+import { redraw, trackPointer } from "./store";
 
 /** Hands every frame to the director, which decides what to draw where. */
 function Run() {
@@ -15,12 +15,8 @@ function Run() {
   // A positive priority switches off the default render.
   useFrame(({ size }, delta) => {
     if (!baked.environment) return;
-    if (!director.current) {
-      director.current = new Director(gl);
-      director.current.environment = baked.environment;
-    }
+    director.current ??= new Director(gl, baked.environment);
     director.current.frame(delta, size.width, size.height);
-    if (getSite().status === "loading" && director.current.isReady(getSite().world)) setSite({ status: "ready" });
   }, 1);
 
   useEffect(() => {

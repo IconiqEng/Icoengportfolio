@@ -1,18 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { brandPalette, type Palette } from "../../lib/worlds";
 import { redraw, surfaces, type SceneId, type SurfaceEntry } from "./store";
 
 interface SurfaceProps {
   scene: SceneId;
+  palette?: Palette;
+  /** Follows the studio's sliders. */
+  tuned?: boolean;
   zoom?: number;
-  className?: string;
-  /** Element whose hover wakes the scene; defaults to the canvas itself. */
+  /** Ancestor whose hover wakes the scene; defaults to the canvas itself. */
   within?: string;
 }
 
 /** A live 3D window that takes the shape of whatever contains it. */
-export default function Surface({ scene, zoom = 1, className = "", within }: SurfaceProps) {
+export default function Surface({ scene, palette = brandPalette, tuned = false, zoom = 1, within }: SurfaceProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [drawn, setDrawn] = useState(false);
 
@@ -20,7 +23,7 @@ export default function Surface({ scene, zoom = 1, className = "", within }: Sur
     const el = canvas.current;
     if (!el) return;
     const entry: SurfaceEntry = {
-      canvas: el, scene, zoom, visible: false, hovered: false, width: 0, height: 0, drawn: false,
+      canvas: el, scene, palette, tuned, zoom, visible: false, hovered: false, width: 0, height: 0, drawn: false,
       onDrawn: () => setDrawn(true),
     };
     surfaces.add(entry);
@@ -45,20 +48,18 @@ export default function Surface({ scene, zoom = 1, className = "", within }: Sur
     const off = () => {
       entry.hovered = false;
     };
-    area.addEventListener("pointerenter", on);
+    // `pointermove` covers a cursor that was already there when the window appeared.
+    const wake = ["pointerenter", "pointermove", "pointerdown"] as const;
+    wake.forEach((type) => area.addEventListener(type, on, { passive: true }));
     area.addEventListener("pointerleave", off);
-    area.addEventListener("focusin", on);
-    area.addEventListener("focusout", off);
     return () => {
       surfaces.delete(entry);
       size.disconnect();
       sight.disconnect();
-      area.removeEventListener("pointerenter", on);
+      wake.forEach((type) => area.removeEventListener(type, on));
       area.removeEventListener("pointerleave", off);
-      area.removeEventListener("focusin", on);
-      area.removeEventListener("focusout", off);
     };
-  }, [scene, zoom, within]);
+  }, [scene, palette, tuned, zoom, within]);
 
-  return <canvas ref={canvas} className={`surface ${className}`} data-drawn={drawn} aria-hidden="true" />;
+  return <canvas ref={canvas} className="surface" data-drawn={drawn} aria-hidden="true" />;
 }

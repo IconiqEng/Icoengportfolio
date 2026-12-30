@@ -1,101 +1,97 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { services } from "../lib/content";
-import { MOTION_OK, ScrollTrigger } from "../lib/gsap";
+import { useRef, useState } from "react";
+import { projects, services, type Service } from "../lib/content";
 import Surface from "./engine/Surface";
 import { useFormation } from "./engine/useFormation";
-import StillWorld from "./StillWorld";
+import Lines from "./Lines";
 
-/** The window changes outline along with the object inside it. */
-const outlines = [
-  "3rem 12rem 3rem 3rem",
-  "12rem 3rem 12rem 3rem",
-  "14rem 14rem 3rem 3rem",
-  "3rem",
-  "3rem 14rem 14rem 14rem",
-  "3rem 3rem 12rem 12rem",
-  "14rem",
-  "12rem 12rem 3rem 12rem",
-];
+function Details({ service }: { service: Service }) {
+  const example = projects.find((p) => p.slug === service.seen);
+  return (
+    <div className="grid gap-x-10 gap-y-6 pt-1 pb-9 sm:grid-cols-2">
+      <p className="lede sm:col-span-2">{service.line}</p>
+      <div>
+        <h4 className="font-bold">What it solves</h4>
+        <p className="mt-1.5">{service.problem}</p>
+        <h4 className="mt-5 font-bold">What you get out of it</h4>
+        <p className="mt-1.5">{service.value}</p>
+      </div>
+      <div>
+        <h4 className="font-bold">What&rsquo;s included</h4>
+        <ul className="mt-1.5 list-disc space-y-1 pl-5 marker:text-olive">
+          {service.includes.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </div>
+      <p className="muted sm:col-span-2">
+        Usually built with {service.tools.join(", ")}.{" "}
+        {example && (
+          <>
+            See it in{" "}
+            <a className="text-link font-semibold text-(--fg)" href={`#${example.slug}`}>
+              {example.title}
+            </a>
+            .
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
 
-/**
- * A list on one side, a live window on the other. Each service rebuilds the
- * same blocks into its own object. Scroll moves through them; a click jumps.
- */
+/** A list to open, next to blocks that rebuild themselves into whatever is open. */
 export default function Services() {
   const section = useRef<HTMLElement>(null);
-  const track = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
-  useFormation(section, services[active].formation);
+  const [open, setOpen] = useState(0);
+  // With everything closed, the blocks keep the last shape.
+  const [last, setLast] = useState(0);
+  useFormation(section, services[last].formation);
 
-  useEffect(() => {
-    if (!window.matchMedia(MOTION_OK).matches) return;
-    const trigger = ScrollTrigger.create({
-      trigger: track.current,
-      start: "top top",
-      end: "bottom bottom",
-      onUpdate: (self) => setActive(Math.min(services.length - 1, Math.floor(self.progress * services.length))),
-    });
-    return () => trigger.kill();
-  }, []);
-
-  const select = (index: number) => {
-    const el = track.current;
-    const travel = el ? el.offsetHeight - window.innerHeight : 0;
-    // With reduced motion the track collapses, so the list works as a plain switcher.
-    if (!el || travel < window.innerHeight) {
-      setActive(index);
-      return;
-    }
-    const top = el.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top + ((index + 0.5) / services.length) * travel, behavior: "smooth" });
+  const toggle = (i: number) => {
+    setOpen(open === i ? -1 : i);
+    setLast(i);
   };
 
   return (
-    <section id="services" ref={section} className="z-2 on-paper fill">
-      <div ref={track} className="services-track">
-        <div className="services-view gutter">
-          <div
-            className="window services-window lg:order-2"
-            style={{ "--shape": outlines[active] } as React.CSSProperties}
-          >
-            <StillWorld sizes="(min-width: 1024px) 48vw, 92vw" />
-            <Surface scene="parts" zoom={1.34} />
-          </div>
-          <div className="flex flex-col lg:justify-center">
-            <h2 className="font-display text-[clamp(1.7rem,min(3.4vw,6svh),3.6rem)] leading-none font-semibold tracking-[-0.05em]">
-              What we <span className="soft">build</span>
-            </h2>
-            <ul className="services-list mt-[clamp(0.6rem,2.6svh,2rem)]">
-              {services.map((service, i) => {
-                const isActive = i === active;
-                return (
-                  <li key={service.title}>
-                    <h3>
-                      <button
-                        type="button"
-                        className="service-name"
-                        data-active={isActive}
-                        aria-expanded={isActive}
-                        aria-controls={`service-${i}`}
-                        onClick={() => select(i)}
-                      >
-                        {service.title}
-                      </button>
-                    </h3>
-                    {/* CSS, not Framer: its height measuring interrupts smooth scrolling. */}
-                    <div id={`service-${i}`} className="service-panel" data-active={isActive}>
-                      <div>
-                        <p className="max-w-[46ch] text-[clamp(0.95rem,2.1svh,1.15rem)] leading-normal">{service.description}</p>
-                        <p className="pt-1.5 pb-3 font-serif text-[1.15rem] leading-snug italic">{service.tools.join(", ")}</p>
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+    <section id="services" ref={section} className="services field-block on-champagne">
+      <div className="flex flex-wrap items-end justify-between gap-x-16 gap-y-6">
+        <h2 className="title">
+          <Lines lines={["What we build,", <em key="b">and what it does for you.</em>]} />
+        </h2>
+        <p className="lede max-w-[26rem]">
+          Most projects combine two or three of these. We&rsquo;ll also tell you which ones you don&rsquo;t need.
+        </p>
+      </div>
+
+      <div className="services-grid mt-10 max-lg:flex max-lg:flex-col lg:mt-16">
+        <ul>
+          {services.map((service, i) => (
+            <li key={service.title} className="service">
+              <h3>
+                <button
+                  type="button"
+                  className="service-button"
+                  aria-expanded={open === i}
+                  aria-controls={`service-${i}`}
+                  onClick={() => toggle(i)}
+                >
+                  <span className="ball" />
+                  <span className="service-name">{service.title}</span>
+                  <span className="service-sign" />
+                </button>
+              </h3>
+              <div id={`service-${i}`} className="fold" data-open={open === i}>
+                <div>
+                  <Details service={service} />
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="window service-window needs-stage max-lg:order-first max-lg:mb-8">
+          <Surface scene="parts" />
         </div>
       </div>
     </section>
